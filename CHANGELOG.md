@@ -13,3 +13,4 @@ this file is where notes are written *before* a release, not an archive of them.
      notes. Keep prose out of it unless you mean it to be published. -->
 ## [Unreleased]
 
+- CI: every job has a timeout (about 3× its longest recent run), so a hang stops instead of running for 6 hours.
