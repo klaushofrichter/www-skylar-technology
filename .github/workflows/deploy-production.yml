@@ -237,27 +237,29 @@ jobs:
             echo "created=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Notes: whatever was curated under Unreleased, then the commits
-          # since the previous release. Neither needs maintaining for a release
-          # to be readable. curated.md is also what the next step removes from
-          # Unreleased, so it stays in $RUNNER_TEMP for the rest of the job.
+          # Notes (kube-setup baseline requirement 8): first the commits since
+          # the previous release, each with its subject and message
+          # (scripts/release-notes.sh, which also ends with the compare link),
+          # then whatever was curated under Unreleased. Neither needs
+          # maintaining for a release to be readable. curated.md is also what
+          # the next step removes from Unreleased, so it stays in $RUNNER_TEMP
+          # for the rest of the job.
           CURATED="$RUNNER_TEMP/curated.md"
           NOTES="$RUNNER_TEMP/notes.md"
           awk -f scripts/changelog-unreleased.awk CHANGELOG.md > "$CURATED"
+          # The previous release is the newest one that exists; with none
+          # (or a tag this checkout lacks) the script lists every commit.
           PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 \
                    --json tagName -q '.[0].tagName' 2>/dev/null || true)
+          if [ -n "$PREV" ] && ! git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+            echo "::warning::previous release $PREV is not a tag in this checkout; listing all commits"
+            PREV=""
+          fi
           {
+            bash scripts/release-notes.sh "$PREV" "$TAG"
             if [ -s "$CURATED" ]; then
+              printf '\n## Notes\n\n'
               cat "$CURATED"
-              printf '\n'
-            fi
-            printf '### Changes\n\n'
-            if [ -n "$PREV" ] && git rev-parse "$PREV" >/dev/null 2>&1; then
-              git log --no-merges --pretty='- %s' "${PREV}..HEAD"
-              printf '\n**Full diff**: %s/compare/%s...%s\n' \
-                "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$PREV" "$TAG"
-            else
-              git log --no-merges --pretty='- %s' -20
             fi
             # Only what this deploy itself observed, a few minutes ago, against
             # the real public URL. Nothing here is read from another workflow's
@@ -326,7 +328,7 @@ jobs:
               echo "Unreleased is already clear on main."
               pushed=1; break
             fi
-            git commit -q -m "Clear the Unreleased notes published in v${VERSION}"
+            git commit -q -m "Clear the Unreleased notes published in v${VERSION} [skip ci]"
             if git push -q origin HEAD:main; then
               echo "Cleared Unreleased on main (attempt ${attempt})."
               pushed=1; break
