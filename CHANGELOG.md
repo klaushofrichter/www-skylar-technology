@@ -14,5 +14,3 @@ this file is where notes are written *before* a release, not an archive of them.
      notes. Keep prose out of it unless you mean it to be published. -->
 ## [Unreleased]
 
-- Release notes now open with "What changed": every commit since the previous release, its subject in bold and its message below (`scripts/release-notes.sh`, from kube-setup's repository baseline, requirement 8). They replace the plain list of commit titles; notes written here follow under "Notes".
-
